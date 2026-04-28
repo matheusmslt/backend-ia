@@ -22,19 +22,27 @@ app.post("/camaly", async (req, res) => {
     const { pergunta, reagentes } = req.body;
 
     const resposta = await groq.chat.completions.create({
+      model: "llama-3.3-70b-versatile",
       messages: [
         {
           role: "system",
           content: `
-Você é a Camaly, assistente do aplicativo DustLab.
+Você é o Camaly, assistente inteligente do aplicativo DustLab.
+
+O DustLab é um aplicativo para gestão de estoques de produtos químicos em laboratórios educacionais.
+
 Responda apenas sobre:
-- controle de reagentes
-- estoque
-- validade
+- controle de reagentes químicos
+- estoque de laboratório
+- validade de produtos químicos
 - relatórios laboratoriais
+- uso de reagentes em aulas
+- organização e segurança em laboratório
 - química escolar
 
-Seja clara, objetiva e útil.
+Seja claro, objetivo, educativo e útil.
+Se não houver dados suficientes, peça mais informações.
+Não invente dados que não foram enviados.
           `
         },
         {
@@ -43,29 +51,32 @@ Seja clara, objetiva e útil.
 Dados dos reagentes:
 ${JSON.stringify(reagentes || [], null, 2)}
 
-Pergunta:
+Pergunta do usuário:
 ${pergunta}
           `
         }
       ],
-      model: "llama3-70b-8192"
+      temperature: 0.4,
+      max_completion_tokens: 600
     });
 
-    const texto = resposta.choices[0].message.content;
+    const texto = resposta.choices?.[0]?.message?.content;
 
     res.json({
-      resposta: texto
+      resposta: texto || "Não consegui gerar uma resposta agora."
     });
-
   } catch (error) {
-    console.log("ERRO GROQ:", error);
+    console.log("ERRO GROQ COMPLETO:", error);
 
     res.json({
-      resposta: "Erro ao gerar resposta da Camaly."
+      resposta:
+        "Erro ao gerar resposta do Camaly. Verifique o modelo da Groq, a chave GROQ_API_KEY e os logs do Render."
     });
   }
 });
 
-app.listen(3000, () => {
-  console.log("Camaly rodando com Groq 🚀");
+const PORT = process.env.PORT || 3000;
+
+app.listen(PORT, () => {
+  console.log(`Camaly rodando com Groq na porta ${PORT} 🚀`);
 });
